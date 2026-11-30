@@ -1,156 +1,125 @@
 // Reports.jsx
-// Compares a period of months: income, spending, savings, a pie chart, a bar chart,
-// and how this period compares with the period before it.
+// Spending by category (pie), income and spending over time (bars), and a comparison
+// with the previous period. The period can be 1, 3, 6 or 12 months, ending at the chosen month.
 
-import { findCategory, formatMoney, monthLabel, monthName, monthTotals, monthsBefore } from '../lib.js';
-import { Legend } from './shared.jsx';
+import { useState } from 'react';
+import api, { downloadFile } from '../api/axios.js';
+import { useApp } from '../context/AppContext.jsx';
+import { useFetch } from '../hooks/useFetch.js';
+import Icon from '../components/Icon.jsx';
+import Pie from '../components/Pie.jsx';
+import { ErrorBox, Loading } from '../components/Bits.jsx';
+import { errorMessage, formatMoney, monthLabel, monthShort } from '../lib.js';
 
-// The buttons at the top: [number of months, label].
-const PERIOD_CHOICES = [[1, 'Month'], [3, '3 months'], [6, '6 months'], [12, '12 months']];
+const PERIODS = [[1, 'Month'], [3, '3 months'], [6, '6 months'], [12, '12 months']];
 
-// Adds up income, expenses and spending by category for a list of months.
-function sumMonths(data, months) {
-  const total = { income: 0, expenses: 0, byCategory: {} };
-  months.forEach(m => {
-    const totals = monthTotals(data, m);
-    total.income += totals.income;
-    total.expenses += totals.expenses;
-    Object.entries(totals.byCategory).forEach(([categoryId, amount]) => {
-      total.byCategory[categoryId] = (total.byCategory[categoryId] || 0) + amount;
-    });
-  });
-  return total;
-}
-
-// Shows "up $50 (10%)" or "down $50 (10%)". The text is green when the change is good.
-function ChangeText({ currency, now, before, higherIsGood }) {
-  const change = now - before;
-  const percent = before ? Math.round(Math.abs(change) / before * 100) : 0;
-  const isGood = (change >= 0) === higherIsGood;
-  const direction = change < 0 ? 'down' : 'up';
+function Change({ label, item, currency, goodWhenUp }) {
+  const up = item.difference > 0;
+  const good = up === goodWhenUp;
   return (
-    <b className={isGood ? 't-ok' : 't-bad'}>
-      {direction} {formatMoney(currency, Math.abs(change))} ({percent}%)
-    </b>
+    <div>
+      <small className="muted">{label}</small>
+      <div className="change-nums">
+        <b>{formatMoney(currency, item.current)}</b>
+        <small className="muted">was {formatMoney(currency, item.previous)}</small>
+      </div>
+      <p>
+        {item.difference === 0 ? 'No change.' : (
+          <>
+            {label} is <b className={good ? 'pos' : 'neg'}>{up ? 'up' : 'down'} {formatMoney(currency, Math.abs(item.difference))}
+            {item.percent !== null ? ` (${Math.abs(item.percent)}%)` : ''}</b> compared with the previous period.
+          </>
+        )}
+      </p>
+    </div>
   );
 }
 
-// Two bars per month: income in green, expenses in red.
-function BarChart({ months }) {
-  const biggest = Math.max(1, ...months.map(m => Math.max(m.income, m.expenses)));
-  const slot = 600 / months.length; // horizontal space for each month
+export default function Reports() {
+  const { me, month, notify } = useApp();
+  const [months, setMonths] = useState(3);
+  const currency = me.defaultCurrency;
 
-  return (
-    <svg className="chart" viewBox="0 0 600 230">
-      {months.map((m, index) => {
-        const left = index * slot + slot * 0.18;
-        const barWidth = slot * 0.3;
-        const incomeHeight = m.income / biggest * 180;
-        const expenseHeight = m.expenses / biggest * 180;
-        return (
-          <g key={index}>
-            <rect x={left} y={200 - incomeHeight} width={barWidth} height={incomeHeight} rx="4" style={{ fill: 'var(--ok)' }} />
-            <rect x={left + barWidth + 4} y={200 - expenseHeight} width={barWidth} height={expenseHeight} rx="4" style={{ fill: 'var(--bad)' }} />
-            <text x={left + barWidth} y="222" textAnchor="middle" style={{ fill: 'var(--mut)', fontSize: 12 }}>{m.label}</text>
-          </g>
-        );
-      })}
-    </svg>
+  const { data, error, reload } = useFetch(
+    async () => (await api.get('/reports', { params: { month, months } })).data,
+    [month, months]
   );
-}
 
-export default function Reports({ data, month, reportPeriod, setReportPeriod }) {
-  // The months in the chosen period, oldest first, ending with the selected month.
-  const periodMonths = [];
-  for (let back = reportPeriod - 1; back >= 0; back--) {
-    periodMonths.push(monthsBefore(month, back));
+  async function exportPeriod(kind) {
+    try {
+      await downloadFile(`/export/${kind}`, {}, `transactions.${kind}`);
+    } catch (problem) {
+      notify(errorMessage(problem));
+    }
   }
 
-  // The same number of months, just before the period.
-  const previousMonths = [];
-  for (let back = reportPeriod * 2 - 1; back >= reportPeriod; back--) {
-    previousMonths.push(monthsBefore(month, back));
-  }
+  if (error && !data) return <ErrorBox message={error} onRetry={reload} />;
+  if (!data) return <Loading />;
 
-  const current = sumMonths(data, periodMonths);
-  const previous = sumMonths(data, previousMonths);
-  const netSavings = current.income - current.expenses;
-
-  const spendingItems = Object.entries(current.byCategory)
-    .map(([categoryId, amount]) => {
-      const category = findCategory(data, categoryId);
-      return { label: category.name, value: amount, color: category.color };
-    })
-    .sort((a, b) => b.value - a.value);
-
-  const monthBars = periodMonths.map(m => {
-    const totals = monthTotals(data, m);
-    return { label: monthName(m), income: totals.income, expenses: totals.expenses };
-  });
+  const pieItems = data.byCategory.map(item => ({
+    label: item.category ? item.category.name : 'Other',
+    value: item.total,
+    color: item.category ? item.category.color : '#94a3b8',
+  }));
+  const highest = Math.max(1, ...data.monthly.map(m => Math.max(m.income, m.expenses)));
+  const { summary } = data;
 
   return (
     <>
-      <div className="row" style={{ marginBottom: 16, justifyContent: 'flex-start' }}>
+      <div className="row-actions left">
         <b>Period ending {monthLabel(month)}</b>
-        <div className="seg" style={{ marginLeft: 12 }}>
-          {PERIOD_CHOICES.map(([count, label]) => (
-            <button
-              key={count}
-              className={`chip ${reportPeriod === count ? 'on' : ''}`}
-              onClick={() => setReportPeriod(count)}
-            >
-              {label}
-            </button>
+        <div className="tabs inline">
+          {PERIODS.map(([value, label]) => (
+            <button key={value} className={months === value ? 'on' : ''} onClick={() => setMonths(value)}>{label}</button>
           ))}
         </div>
+        <span className="grow" />
+        <button className="btn btn-ghost btn-sm" onClick={() => exportPeriod('csv')}><Icon name="down" size={16} /> Export all (CSV)</button>
+        <button className="btn btn-ghost btn-sm" onClick={() => exportPeriod('pdf')}><Icon name="down" size={16} /> Export all (PDF)</button>
       </div>
 
       <div className="grid3">
-        <div className="stat s-ok">
-          <div className="ico" style={{ background: 'var(--ok)' }}>👛</div>
-          <div><small>Income</small><b className="t-ok">{formatMoney(data.cur, current.income)}</b></div>
+        <div className="stat stat-ok">
+          <span className="stat-icon" style={{ background: 'var(--ok)' }}><Icon name="wal" size={30} /></span>
+          <div><div className="stat-label" style={{ color: 'var(--okt)' }}>Income</div><div className="stat-num" style={{ color: 'var(--okt)' }}>{formatMoney(currency, summary.income)}</div></div>
         </div>
-        <div className="stat s-bad">
-          <div className="ico" style={{ background: 'var(--bad)' }}>−</div>
-          <div><small>Expenses</small><b className="t-bad">{formatMoney(data.cur, current.expenses)}</b></div>
+        <div className="stat stat-bad">
+          <span className="stat-icon" style={{ background: '#ef4a5f' }}><Icon name="minus" size={32} /></span>
+          <div><div className="stat-label">Expenses</div><div className="stat-num" style={{ color: 'var(--bad)' }}>{formatMoney(currency, summary.expenses)}</div></div>
         </div>
-        <div className="stat s-br">
-          <div className="ico" style={{ background: 'var(--br)' }}>📊</div>
-          <div><small>Net savings</small><b className="blue">{formatMoney(data.cur, netSavings)}</b></div>
+        <div className="stat stat-br">
+          <span className="stat-icon" style={{ background: 'var(--ac)' }}><Icon name="bars" size={30} /></span>
+          <div><div className="stat-label">Net savings</div><div className="stat-num" style={{ color: '#2f55d9' }}>{formatMoney(currency, summary.net)}</div></div>
         </div>
       </div>
 
-      <div className="grid2">
+      <div className="split">
         <div className="card">
-          <h3>🥧 Spending by category</h3>
-          <Legend currency={data.cur} items={spendingItems} />
+          <h3 className="card-title"><Icon name="bars" size={24} />Spending by category</h3>
+          <Pie items={pieItems} currency={currency} showAmounts />
         </div>
         <div className="card">
-          <h3>📊 Income and spending over time</h3>
-          <BarChart months={monthBars} />
-          <small>Green is income, red is spending.</small>
+          <h3 className="card-title"><Icon name="bars" size={24} />Income and spending over time</h3>
+          <div className="bars">
+            {data.monthly.map(m => (
+              <div className="bar-col" key={m.month}>
+                <div className="bar-pair" title={`${monthLabel(m.month)}: income ${formatMoney(currency, m.income)}, spending ${formatMoney(currency, m.expenses)}`}>
+                  <i style={{ height: `${(m.income / highest) * 100}%`, background: 'var(--ok)' }} />
+                  <i style={{ height: `${(m.expenses / highest) * 100}%`, background: 'var(--bad)' }} />
+                </div>
+                <small>{monthShort(m.month)}</small>
+              </div>
+            ))}
+          </div>
+          <small className="muted">Green is income, red is spending.</small>
         </div>
       </div>
 
       <div className="card">
-        <h3>📅 This period vs previous period</h3>
+        <h3 className="card-title"><Icon name="cal" size={24} />{months === 1 ? 'This month vs last month' : 'This period vs previous period'}</h3>
         <div className="grid2">
-          <div>
-            <small>Spending</small>
-            <b style={{ fontSize: 24 }}>{formatMoney(data.cur, current.expenses)}</b><br />
-            <small>
-              <ChangeText currency={data.cur} now={current.expenses} before={previous.expenses} higherIsGood={false} />
-              {' '}compared with the previous period.
-            </small>
-          </div>
-          <div>
-            <small>Income</small>
-            <b style={{ fontSize: 24 }}>{formatMoney(data.cur, current.income)}</b><br />
-            <small>
-              <ChangeText currency={data.cur} now={current.income} before={previous.income} higherIsGood />
-              {' '}compared with the previous period.
-            </small>
-          </div>
+          <Change label="Spending" item={data.comparison.expenses} currency={currency} goodWhenUp={false} />
+          <Change label="Income" item={data.comparison.income} currency={currency} goodWhenUp />
         </div>
       </div>
     </>

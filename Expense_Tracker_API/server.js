@@ -55,7 +55,7 @@ app.use('/api', apiLimiter);
 app.use('/api/auth', authRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/transactions', transactionRoutes);
-app.use('/api/budgets', budgetRoutes);
+app.use('/api/budgets', budgetRoutes); 
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/account', accountRoutes);
 app.use('/api/reports', reportRoutes);

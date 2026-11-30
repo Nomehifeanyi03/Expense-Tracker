@@ -1,140 +1,176 @@
 // Dashboard.jsx
-// The first tracker page: this month's totals, budget status, a quick "add expense" form,
-// a pie chart of spending, and the five newest entries.
+// This month's totals, budget status, spending pie, a quick "add expense" form,
+// and the five newest entries. Everything comes from the server.
 
-import {
-  budgetAlerts, findCategory, formatMoney, makeId, monthLabel,
-  monthTotals, newestFirst, todayText, totalBudget,
-} from '../lib.js';
-import { BudgetSummary, Legend, TransactionRow, askToDelete } from './shared.jsx';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import api from '../api/axios.js';
+import { useApp } from '../context/AppContext.jsx';
+import { useFetch } from '../hooks/useFetch.js';
+import { useTransactionActions } from '../hooks/useTransactionActions.js';
+import Icon from '../components/Icon.jsx';
+import Pie from '../components/Pie.jsx';
+import TransactionRow from '../components/TransactionRow.jsx';
+import { BudgetBar, Empty, ErrorBox, Loading } from '../components/Bits.jsx';
+import { categoryIcon, errorMessage, formatMoney, monthLabel, todayText } from '../lib.js';
 
-export default function Dashboard({ data, month, goToPage, changeData, showMessage, askQuestion }) {
-  const totals = monthTotals(data, month);
-  const budget = totalBudget(data, month);
-  const alerts = budgetAlerts(data, month);
-  const balance = totals.income - totals.expenses;
-  const usedPercent = budget ? Math.round(totals.expenses / budget * 100) : 0;
+export default function Dashboard() {
+  const { me, month, notify, refreshUnread } = useApp();
+  const navigate = useNavigate();
+  const [saving, setSaving] = useState(false);
 
-  // One item per category that has spending this month, biggest first.
-  const spendingItems = Object.keys(totals.byCategory)
-    .map(id => {
-      const category = findCategory(data, id);
-      return { label: category.name, value: totals.byCategory[id], color: category.color };
-    })
-    .sort((a, b) => b.value - a.value);
+  const { data, error, reload } = useFetch(async () => {
+    const [dash, budgets, categories] = await Promise.all([
+      api.get('/reports/dashboard', { params: { month } }),
+      api.get('/budgets', { params: { month } }),
+      api.get('/categories'),
+    ]);
+    return { dash: dash.data, budgets: budgets.data, categories: categories.data };
+  }, [month]);
 
-  const recentEntries = [...data.tx].sort(newestFirst).slice(0, 5);
+  const { remove, viewReceipt } = useTransactionActions(reload);
 
-  // Runs when the quick-add form is submitted.
-  function handleQuickAdd(event) {
+  async function quickAdd(event) {
     event.preventDefault();
-    // The form's inputs can be read by their name, for example form.amt.
     const form = event.target;
-    const description = form.desc.value.trim();
     const amount = parseFloat(form.amt.value);
-    const categoryId = form.cat.value;
-
-    const isValid = amount > 0 && categoryId !== '';
-    if (!isValid) {
-      showMessage('Enter an amount and a category');
+    if (!(amount > 0) || !form.cat.value) {
+      notify('Enter an amount and choose a category');
       return;
     }
-
-    const today = todayText();
-    changeData(draft => {
-      draft.tx.push({
-        id: makeId(),
-        type: 'e',
-        desc: description || 'Expense',
-        amt: Math.round(amount * 100) / 100, // round to 2 decimal places
-        cat: categoryId,
-        date: today,
-        pay: 'Cash',
-        tags: '',
-        notes: '',
-        rep: 'never',
-        last: today,
+    setSaving(true);
+    try {
+      await api.post('/transactions', {
+        type: 'expense',
+        amount: Math.round(amount * 100) / 100,
+        date: todayText(),
+        category: form.cat.value,
+        paymentMethod: 'Cash',
+        description: form.desc.value.trim() || 'Expense',
       });
-    }, 'Expense added');
-    form.reset();
+      form.reset();
+      notify('Expense added');
+      refreshUnread(); // a budget alert may have been created
+      reload();
+    } catch (problem) {
+      notify(errorMessage(problem));
+    }
+    setSaving(false);
   }
+
+  if (error && !data) return <ErrorBox message={error} onRetry={reload} />;
+  if (!data) return <Loading text="Loading your dashboard..." />;
+
+  const { dash, budgets, categories } = data;
+  const currency = me.defaultCurrency;
+  const budget = dash.budget;
+
+  // Budget warnings: anything at 80% or more, highest first.
+  const all = [];
+  if (budgets.overall) all.push({ key: 'overall', name: 'Overall budget', percent: budgets.overall.percent });
+  budgets.categories.forEach(item =>
+    all.push({ key: item._id, name: item.category ? item.category.name : 'A category', percent: item.percent })
+  );
+  const warnings = all.filter(item => item.percent >= 80).sort((a, b) => b.percent - a.percent);
+
+  const pieItems = dash.byCategory.map(item => ({
+    label: item.category ? item.category.name : 'Other',
+    value: item.total,
+    color: item.category ? item.category.color : '#94a3b8',
+  }));
 
   return (
     <>
-      {alerts.map(item => (
-        <div key={item.key} className={`al ${item.isOver ? 'hi' : 'wn'}`}>
-          {item.isOver ? 'Budget reached' : 'Heads up'}: {item.category.name} is at {Math.round(item.percent)}% of its monthly budget.
+      {warnings.map(item => (
+        <div key={item.key} className={'alert ' + (item.percent >= 100 ? 'alert-bad' : 'alert-warn')}>
+          {item.percent >= 100 ? 'Budget reached' : 'Heads up'}: {item.name} is at {item.percent}% of its monthly budget.
         </div>
       ))}
 
       <div className="grid3">
-        <div className="stat s-ok">
-          <div className="ico" style={{ background: 'var(--ok)' }}>👛</div>
+        <div className="stat stat-ok">
+          <span className="stat-icon" style={{ background: 'var(--ok)' }}><Icon name="wal" size={30} /></span>
           <div>
-            <small>Total income</small>
-            <b className="t-ok">{formatMoney(data.cur, totals.income)}</b>
+            <div className="stat-label" style={{ color: 'var(--okt)' }}>Total Income</div>
+            <div className="stat-num" style={{ color: 'var(--okt)' }}>{formatMoney(currency, dash.income)}</div>
           </div>
         </div>
-        <div className="stat s-bad">
-          <div className="ico" style={{ background: 'var(--bad)' }}>−</div>
+        <div className="stat stat-bad">
+          <span className="stat-icon" style={{ background: '#ef4a5f' }}><Icon name="minus" size={32} /></span>
           <div>
-            <small>Total expenses</small>
-            <b className="t-bad">{formatMoney(data.cur, totals.expenses)}</b>
-            <small>{budget ? `${usedPercent}% of ${formatMoney(data.cur, budget)} budget` : 'No budget set'}</small>
+            <div className="stat-label">Total Expenses</div>
+            <div className="stat-num" style={{ color: 'var(--bad)' }}>{formatMoney(currency, dash.expenses)}</div>
+            <small className="muted">
+              {budget ? `${budget.percent}% of ${formatMoney(currency, budget.amount)} budget` : 'No budget set'}
+            </small>
           </div>
         </div>
-        <div className="stat s-br">
-          <div className="ico" style={{ background: 'var(--br)' }}>📊</div>
+        <div className="stat stat-br">
+          <span className="stat-icon" style={{ background: 'var(--ac)' }}><Icon name="bars" size={30} /></span>
           <div>
-            <small>Balance</small>
-            <b className="blue">{formatMoney(data.cur, balance)}</b>
-            <small>{formatMoney(data.cur, Math.max(0, budget - totals.expenses))} budget left</small>
+            <div className="stat-label">Balance</div>
+            <div className="stat-num" style={{ color: '#2f55d9' }}>{formatMoney(currency, dash.balance)}</div>
+            <small className="muted">
+              {budget ? `${formatMoney(currency, Math.max(0, budget.remaining))} budget left` : 'Income minus expenses'}
+            </small>
           </div>
         </div>
       </div>
 
-      <div className="grid2">
-        <div className="card">
-          <div className="row">
-            <h3>🎯 Monthly budget · {monthLabel(month)}</h3>
-            <span className="lnk" onClick={() => goToPage('bud')}>Manage budgets →</span>
-          </div>
-          <BudgetSummary currency={data.cur} budget={budget} spent={totals.expenses} />
-        </div>
-        <div className="card">
-          <h3>📊 Expense overview</h3>
-          <Legend currency={data.cur} items={spendingItems} />
-        </div>
+      <div className="card">
+        <h3 className="card-title">
+          <Icon name="tgt" size={24} />Monthly Budget · {monthLabel(month)}
+          <Link to="/budgets" className="card-link">Manage budgets <Icon name="arr" size={16} /></Link>
+        </h3>
+        {budget ? (
+          <>
+            <div className="stats4">
+              <div><small>Total budget</small><b>{formatMoney(currency, budget.amount)}</b></div>
+              <div><small>Spent</small><b className="neg">{formatMoney(currency, budget.spent)}</b></div>
+              <div><small>Remaining</small><b className={budget.remaining < 0 ? 'neg' : 'pos'}>{formatMoney(currency, budget.remaining)}</b></div>
+              <div><small>Usage</small><b style={{ color: budget.percent >= 100 ? 'var(--bad)' : budget.percent >= 80 ? 'var(--warn)' : 'var(--ok)' }}>{budget.percent}%</b></div>
+            </div>
+            <BudgetBar percent={budget.percent} tall />
+          </>
+        ) : (
+          <Empty>No overall budget yet. <Link to="/budgets">Set one</Link> to track your spending.</Empty>
+        )}
       </div>
 
-      <div className="grid2">
+      <div className="split">
         <div className="card">
-          <h3>➕ Quick add expense</h3>
-          <form onSubmit={handleQuickAdd}>
-            <input name="desc" placeholder="Description (e.g. Lunch)" />
-            <input name="amt" type="number" step="0.01" min="0.01" required placeholder="Amount" />
-            <select name="cat" required>
-              <option value="">Choose category</option>
-              {data.cats.map(c => <option key={c.id} value={c.id}>{c.icon} {c.name}</option>)}
-            </select>
-            <button className="btn" style={{ width: '100%' }}>Add expense</button>
+          <h3 className="card-title"><Icon name="bars" size={24} />Expense Overview</h3>
+          <Pie items={pieItems} currency={currency} />
+        </div>
+
+        <div className="card">
+          <h3 className="card-title"><Icon name="plus" size={24} />Add Expense</h3>
+          <form onSubmit={quickAdd}>
+            <div className="ig"><Icon name="tag" size={18} /><input name="desc" maxLength={80} placeholder="Description (e.g. Lunch)" /></div>
+            <div className="ig"><span className="cs">{formatMoney(currency, 0).replace(/[\d.,\s]/g, '')}</span><input name="amt" type="number" step="0.01" min="0.01" required placeholder="Amount" /></div>
+            <div className="ig">
+              <Icon name="grid" size={18} />
+              <select name="cat" required defaultValue="">
+                <option value="" disabled>Category</option>
+                {categories.map(c => <option key={c._id} value={c._id}>{categoryIcon(c.name)} {c.name}</option>)}
+              </select>
+            </div>
+            <button className="btn btn-block" disabled={saving}>{saving ? 'Adding...' : 'Add Expense'}</button>
           </form>
+          <p className="small-link"><Link to="/add-expense">More options (date, receipt, repeat...)</Link></p>
         </div>
+      </div>
 
-        <div className="card">
-          <div className="row">
-            <h3>🧾 Recent transactions</h3>
-            <span className="lnk" onClick={() => goToPage('tx')}>View all →</span>
-          </div>
-          {recentEntries.map(entry => (
-            <TransactionRow
-              key={entry.id}
-              data={data}
-              entry={entry}
-              onDelete={item => askToDelete(askQuestion, changeData, item.id)}
-            />
-          ))}
-        </div>
+      <div className="card">
+        <h3 className="card-title">
+          <Icon name="list" size={24} />Recent Transactions
+          <Link to="/transactions" className="card-link">View All <Icon name="arr" size={16} /></Link>
+        </h3>
+        {dash.recent.length === 0 && <Empty>No transactions yet. Add your first expense above.</Empty>}
+        {dash.recent.map(t => (
+          <TransactionRow key={t._id} t={t} currency={currency} dateFormat={me.dateFormat}
+            onEdit={() => navigate(`/transactions/${t._id}/edit`)} onDelete={remove} onReceipt={viewReceipt} />
+        ))}
       </div>
     </>
   );

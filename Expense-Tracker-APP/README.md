@@ -1,33 +1,29 @@
-# Expense Tracker: where things are
+# Expense Tracker - Web App
 
-Run it: `npm install`, then `npm run dev`, and open the address it prints.
+React + Vite frontend for the Expense Tracker API.
 
-## The folders
+## Run it
 
-| Folder or file | What it is for |
-|---|---|
-| `index.html` | The one web page. The app is drawn inside it. |
-| `src/main.jsx` | Starts the app. |
-| `src/App.jsx` | Decides which screen to show: welcome, sign-in, or the tracker. |
-| `src/lib.js` | The rules: categories, totals, budget warnings, notifications, dates. |
-| `src/hooks/useAuth.jsx` | Accounts, sign-in and saving data in the browser. |
-| `src/hooks/useAppRoute.js` | Makes the Back and Forward buttons work on sign-in screens. |
-| `src/components/` | Pieces shown on the screen: Welcome, Navbar (menu), Display (header), Footer, SignIn, Dialog (pop-up). |
-| `src/pages/` | One file per tracker page: Dashboard, Transactions, AddEntry, Budgets, Categories, Reports, Notifications, Settings. `shared.jsx` holds pieces that several pages use. |
-| `src/*.css` and `components/*/*.css` | Colours, layout and look. |
-| `src/assets/` | Images. |
+1. Start the backend first (`npm run dev` in `Expense_Tracker_API`). It must show
+   `Server is running on port 4000` and `MongoDB connected`.
+2. In this folder:
+   ```bash
+   npm install
+   npm run dev
+   ```
+3. Open http://localhost:5173
 
-## How data flows
+## Settings
 
-1. A page calls `changeData(...)`, which passes the change to `useAuth`.
-2. `useAuth` makes a copy of the data, applies the change and saves it in the browser.
-3. The screen redraws with the new numbers.
+- `.env` holds `VITE_API_URL=http://localhost:4000/api` (the backend address).
+  After changing `.env`, stop and start `npm run dev` again.
+- The app must run on port 5173, because the backend's `CLIENT_URL` allows only that address.
+  The backend `.env` must have `CLIENT_URL=http://localhost:5173` (no slash at the end).
 
-Saved data is stored under the key `expense-tracker-v1`.
+## Folders
 
-## The sign-in switch
-
-`src/hooks/useAuth.jsx` has a switch called `SKIP_LOGIN`.
-
-- `SKIP_LOGIN = true`: the app opens straight to the dashboard with a demo account and sample data. Logout and Delete account do nothing.
-- `SKIP_LOGIN = false`: the Welcome page and the sign-up and sign-in screens are shown again.
+- `src/api/axios.js` - the one connection to the backend (adds the login token, handles expired sessions)
+- `src/context/AppContext.jsx` - signed-in user, month, bell count, messages and pop-up questions
+- `src/pages/` - one file per screen
+- `src/components/` - sidebar/header, rows, pie chart, pop-ups
+- `src/lib.js` - lists of allowed values and formatting helpers
