@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from 'react';
 import { useApp } from '../context/AppContext.jsx';
+import './Modal.css';
 
 export function DialogHost() {
   const { dialog, closeDialog } = useApp();

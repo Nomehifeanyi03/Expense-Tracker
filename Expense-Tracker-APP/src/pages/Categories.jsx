@@ -9,6 +9,7 @@ import { useFetch } from '../hooks/useFetch.js';
 import Icon from '../components/Icon.jsx';
 import { ErrorBox, Loading } from '../components/Bits.jsx';
 import { SWATCHES, categoryIcon, errorMessage } from '../lib.js';
+import './Categories.css';
 
 export default function Categories() {
   const { notify, confirm } = useApp();

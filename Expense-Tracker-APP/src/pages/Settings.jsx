@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext.jsx';
 import Icon from '../components/Icon.jsx';
 import { CURRENCIES, DATE_FORMATS, THEMES } from '../lib.js';
+import './Settings.css';
 
 export default function Settings() {
   const { me, notify, confirm, updateProfile, updateSettings, changePassword, deleteAccount, logout } = useApp();

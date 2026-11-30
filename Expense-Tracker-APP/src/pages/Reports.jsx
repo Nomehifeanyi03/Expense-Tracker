@@ -10,6 +10,7 @@ import Icon from '../components/Icon.jsx';
 import Pie from '../components/Pie.jsx';
 import { ErrorBox, Loading } from '../components/Bits.jsx';
 import { errorMessage, formatMoney, monthLabel, monthShort } from '../lib.js';
+import './Reports.css';
 
 const PERIODS = [[1, 'Month'], [3, '3 months'], [6, '6 months'], [12, '12 months']];
 

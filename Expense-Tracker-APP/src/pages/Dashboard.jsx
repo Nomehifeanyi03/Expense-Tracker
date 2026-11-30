@@ -13,6 +13,7 @@ import Pie from '../components/Pie.jsx';
 import TransactionRow from '../components/TransactionRow.jsx';
 import { BudgetBar, Empty, ErrorBox, Loading } from '../components/Bits.jsx';
 import { categoryIcon, errorMessage, formatMoney, monthLabel, todayText } from '../lib.js';
+import './Dashboard.css';
 
 export default function Dashboard() {
   const { me, month, notify, refreshUnread } = useApp();

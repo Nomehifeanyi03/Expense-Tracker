@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import Logo from '../components/Logo.jsx';
+import './Auth.css';
 
 const FEATURES = [
   ['💸', 'Track every expense and income'],

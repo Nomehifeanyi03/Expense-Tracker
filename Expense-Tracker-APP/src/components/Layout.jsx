@@ -6,6 +6,7 @@ import { useApp } from '../context/AppContext.jsx';
 import Icon from './Icon.jsx';
 import Logo from './Logo.jsx';
 import { monthLabel, monthOptions } from '../lib.js';
+import './Layout.css';
 
 const NAV = [
   { to: '/', icon: 'home', label: 'Dashboard', end: true },

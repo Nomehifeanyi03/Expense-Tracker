@@ -2,6 +2,7 @@
 // A pie chart with its legend. items: [{ label, value, color }]
 
 import { formatMoney } from '../lib.js';
+import './Pie.css';
 
 export default function Pie({ items, currency, showAmounts }) {
   const total = items.reduce((sum, item) => sum + item.value, 0);

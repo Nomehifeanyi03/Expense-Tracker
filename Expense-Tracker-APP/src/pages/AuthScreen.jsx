@@ -6,6 +6,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useApp } from '../context/AppContext.jsx';
 import Icon from '../components/Icon.jsx';
 import Logo from '../components/Logo.jsx';
+import './Auth.css';
 
 const TEXT = {
   login: ['Welcome back', 'Sign in to manage your spending', 'Sign in'],

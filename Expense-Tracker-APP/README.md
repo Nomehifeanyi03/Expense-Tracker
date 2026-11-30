@@ -27,3 +27,7 @@ React + Vite frontend for the Expense Tracker API.
 - `src/pages/` - one file per screen
 - `src/components/` - sidebar/header, rows, pie chart, pop-ups
 - `src/lib.js` - lists of allowed values and formatting helpers
+- `src/index.css` - global styles: colours (light and dark), reset, and the pieces many screens share
+  (cards, grids, forms, buttons, tabs, alerts, list rows, progress bars)
+- Each page and component has its own CSS file next to it, for example `pages/Dashboard.css`,
+  `components/Layout.css`, `components/Modal.css`. It is plain CSS (no Tailwind).

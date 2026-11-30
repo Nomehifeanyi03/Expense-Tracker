@@ -10,6 +10,7 @@ import { useFetch } from '../hooks/useFetch.js';
 import Icon from '../components/Icon.jsx';
 import { ErrorBox, Loading } from '../components/Bits.jsx';
 import { PAYMENT_METHODS, REPEATS, categoryIcon, dateOnly, errorMessage, todayText } from '../lib.js';
+import './EntryForm.css';
 
 const MAX_RECEIPT = 5 * 1024 * 1024; // 5 MB
 const RECEIPT_TYPES = ['image/jpeg', 'image/png', 'application/pdf'];

@@ -9,6 +9,7 @@ import { useFetch } from '../hooks/useFetch.js';
 import Icon from '../components/Icon.jsx';
 import { BudgetBar, ErrorBox, Loading } from '../components/Bits.jsx';
 import { categoryIcon, errorMessage, formatMoney, monthLabel, percentColor } from '../lib.js';
+import './Budgets.css';
 
 function BudgetCard({ title, icon, item, currency, rollover, onSave, onRemove }) {
   const [value, setValue] = useState(item ? String(item.baseAmount) : '');

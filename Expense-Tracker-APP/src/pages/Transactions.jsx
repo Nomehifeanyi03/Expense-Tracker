@@ -11,6 +11,7 @@ import Icon from '../components/Icon.jsx';
 import TransactionRow from '../components/TransactionRow.jsx';
 import { Empty, ErrorBox, Loading } from '../components/Bits.jsx';
 import { PAYMENT_METHODS, categoryIcon, errorMessage } from '../lib.js';
+import './Transactions.css';
 
 const BLANK = { type: '', category: '', paymentMethod: '', startDate: '', endDate: '', minAmount: '', maxAmount: '' };
 const PAGE_SIZE = 20;

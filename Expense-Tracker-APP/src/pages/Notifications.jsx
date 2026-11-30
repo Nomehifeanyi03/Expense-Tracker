@@ -9,6 +9,7 @@ import { useFetch } from '../hooks/useFetch.js';
 import Icon from '../components/Icon.jsx';
 import { Empty, ErrorBox, Loading } from '../components/Bits.jsx';
 import { errorMessage, formatDate, notificationIcon } from '../lib.js';
+import './Notifications.css';
 
 const COLORS = { budget_reached: '#ee3350', budget_warning: '#f59e0b', weekly_summary: '#3b6df0', recurring_created: '#1fae4f', system: '#6b7592' };
 
