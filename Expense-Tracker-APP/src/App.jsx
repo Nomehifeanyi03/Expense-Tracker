@@ -3,7 +3,7 @@
 //   not signed in -> the Welcome page and the sign-up / sign-in / forgot / reset screens
 //   signed in     -> the tracker (sidebar, header and one page)
 
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { useApp } from './context/AppContext.jsx';
 import { DialogHost, Toast } from './components/Modal.jsx';
 import Layout from './components/Layout.jsx';
@@ -20,6 +20,7 @@ import Settings from './pages/Settings.jsx';
 
 export default function App() {
   const { me, loading } = useApp();
+  const navigate = useNavigate();
 
   let routes;
   if (loading) {
@@ -28,7 +29,7 @@ export default function App() {
   } else if (!me) {
     routes = (
       <Routes>
-        <Route path="/" element={<Welcome />} />
+        <Route path="/" element={<Welcome onStart={mode => navigate(mode === 'login' ? '/sign-in' : '/sign-up')} />} />
         <Route path="/sign-in" element={<AuthScreen mode="login" />} />
         <Route path="/sign-up" element={<AuthScreen mode="register" />} />
         <Route path="/forgot-password" element={<AuthScreen mode="forgot" />} />
