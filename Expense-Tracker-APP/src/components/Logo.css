@@ -1,0 +1,17 @@
+/* Logo.css - the wallet logo and the "Expense Tracker" name */
+.brand {
+    text-align: center;
+    margin-bottom: 16px;
+}
+
+.brand b {
+    display: block;
+    font-size: 28px;
+    line-height: 1.05;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+.brand svg {
+    margin-bottom: 6px;
+}

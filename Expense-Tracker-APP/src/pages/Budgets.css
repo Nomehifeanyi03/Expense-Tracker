@@ -1,0 +1,55 @@
+/* Budgets.css */
+.section-title {
+    margin: 6px 0 12px;
+    font-size: 18px;
+}
+
+.budget-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 14px;
+    margin-bottom: 18px;
+}
+
+.budget-grid .card {
+    margin: 0;
+}
+
+.budget-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.budget-head b:nth-of-type(1) {
+    flex: 1;
+}
+
+.budget-head .em {
+    width: auto;
+    font-size: 24px;
+}
+
+.budget-nums {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.budget-form {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    margin-top: 12px;
+    flex-wrap: wrap;
+}
+
+.budget-form .ig {
+    flex: 1;
+    min-width: 130px;
+    margin: 0;
+}
+
+.budget-form.wide {
+    margin-bottom: 4px;
+}
