@@ -1,8 +1,7 @@
-import { defineConfig } from 'vite';
-import react from '@vitejs/plugin-react';
+import react from '@vitejs/plugin-react'
+import { defineConfig } from 'vite'
 
-// The app must run on port 5173, because the backend's CLIENT_URL allows only that address.
+// https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
-  server: { port: 5173, strictPort: true },
-});
+})

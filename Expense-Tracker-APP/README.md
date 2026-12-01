@@ -1,33 +1,16 @@
-# Expense Tracker - Web App
+# React + Vite
 
-React + Vite frontend for the Expense Tracker API.
+This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
-## Run it
+Currently, two official plugins are available:
 
-1. Start the backend first (`npm run dev` in `Expense_Tracker_API`). It must show
-   `Server is running on port 4000` and `MongoDB connected`.
-2. In this folder:
-   ```bash
-   npm install
-   npm run dev
-   ```
-3. Open http://localhost:5173
+- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
+- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
 
-## Settings
+## React Compiler
 
-- `.env` holds `VITE_API_URL=http://localhost:4000/api` (the backend address).
-  After changing `.env`, stop and start `npm run dev` again.
-- The app must run on port 5173, because the backend's `CLIENT_URL` allows only that address.
-  The backend `.env` must have `CLIENT_URL=http://localhost:5173` (no slash at the end).
+The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
 
-## Folders
+## Expanding the ESLint configuration
 
-- `src/api/axios.js` - the one connection to the backend (adds the login token, handles expired sessions)
-- `src/context/AppContext.jsx` - signed-in user, month, bell count, messages and pop-up questions
-- `src/pages/` - one file per screen
-- `src/components/` - sidebar/header, rows, pie chart, pop-ups
-- `src/lib.js` - lists of allowed values and formatting helpers
-- `src/index.css` - global styles: colours (light and dark), reset, and the pieces many screens share
-  (cards, grids, forms, buttons, tabs, alerts, list rows, progress bars)
-- Each page and component has its own CSS file next to it, for example `pages/Dashboard.css`,
-  `components/Layout.css`, `components/Modal.css`. It is plain CSS (no Tailwind).
+If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.

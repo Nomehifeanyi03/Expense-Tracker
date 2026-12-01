@@ -1,84 +1,37 @@
-/* Auth.css - the Welcome page and the sign up, sign in, forgot and reset screens */
-.auth-wrap {
-    min-height: 100vh;
-    display: grid;
-    place-items: center;
-    padding: 16px;
-}
-
-.auth-card,
-.welcome {
-    width: min(400px, 100%);
-    margin: 0;
-}
-
-.welcome {
-    width: min(460px, 100%);
-    text-align: center;
-}
-
-.welcome .brand {
-    margin-bottom: 8px;
-}
-
-.features {
-    list-style: none;
-    padding: 0;
-    margin: 18px 0;
-    text-align: left;
-}
-
-.features li {
+.form-bg {
     display: flex;
-    gap: 12px;
+    flex-direction: column;
+    justify-content: space-between;
     align-items: center;
-    padding: 8px 0;
-    font-weight: 500;
 }
 
-.features span {
-    font-size: 22px;
-}
-
-.auth-card .brand {
-    margin: 8px 0 4px;
-}
-
-.auth-back {
-    display: inline-block;
-    font-size: 14px;
-    margin-bottom: 8px;
-}
-
-.auth-tabs {
+.form-item {
     display: flex;
-    gap: 4px;
-    background: var(--sel);
-    border-radius: 12px;
-    padding: 4px;
-    margin: 6px 0 12px;
+    flex-direction: column;
+    gap: 10px;
+    justify-content: center;
+    align-items: center;
 }
 
-.auth-tabs a {
-    flex: 1;
-    text-align: center;
-    padding: 8px;
-    border-radius: 8px;
-    color: var(--mu);
+.form-item input {
+    width: 35rem;
+    height: 2.5rem;
+    border-radius: 0.2rem;
 }
 
-.auth-tabs a[aria-current='true'] {
-    background: var(--ac);
-    color: #fff;
+.form-item button {
+    width: 35rem;
+    background-color: #0e3526;
+    border: 2px solid #0e3526;
+    border-radius: 0.2rem;
+    padding:  15px 30px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-bottom: 12px;
 }
 
-.or {
-    text-align: center;
-    color: var(--mu);
-    margin: 12px 0;
-    font-size: 13px;
-}
-
-.links {
-    margin-top: 16px;
+.form-bg a {
+    text-decoration: none;
+    color: #1d2220;
+    font-weight: 700;
 }
